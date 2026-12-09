@@ -1,190 +1,455 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IoT Smart Home - 119 Dashboard</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IoT-142 · ระบบเฝ้าระวังคุณภาพน้ำประปา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#06131f; --panel:#0c2030; --panel2:#0f2739; --line:#1c3a52;
+    --text:#e6f1f8; --muted:#8aa6bb; --accent:#38bdf8; --accent2:#22d3ee;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'IBM Plex Sans Thai',system-ui,sans-serif;background:
+       radial-gradient(1200px 500px at 85% -10%,#0e3a5a55,transparent),
+       radial-gradient(900px 400px at -10% 110%,#0b4b5a44,transparent),var(--bg);
+       color:var(--text);min-height:100vh}
+  .wrap{max-width:1360px;margin:0 auto;padding:20px 20px 40px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:16px;justify-content:space-between;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#0ea5e9 60%,#0369a1);
+        display:grid;place-items:center;box-shadow:0 6px 24px #38bdf844}
+  .logo svg{width:26px;height:26px}
+  h1{font-size:1.35rem;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:.85rem}
+  .sub b{color:var(--accent);font-family:var(--mono)}
+  .hright{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--panel);
+        border:1px solid var(--line);font-size:.85rem;white-space:nowrap}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+  .dot.on{background:var(--ok);box-shadow:0 0 0 0 #34d39988;animation:pulse 1.6s infinite}
+  .dot.off{background:var(--bad)}
+  @keyframes pulse{70%{box-shadow:0 0 0 10px #34d39900}100%{box-shadow:0 0 0 0 #34d39900}}
+  .clock{font-family:var(--mono);color:var(--accent2)}
+  .demo{display:none;background:#fbbf2420;border:1px solid #fbbf2466;color:var(--warn);padding:10px 14px;border-radius:12px;margin-bottom:14px;font-size:.88rem}
+
+  .summary{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;margin-bottom:18px;
+           border:1px solid var(--line);background:var(--panel)}
+  .summary .big{font-size:1.05rem;font-weight:600}
+  .summary .icon{font-size:1.6rem}
+  .summary.ok{border-color:#34d39955;background:linear-gradient(90deg,#34d39915,var(--panel))}
+  .summary.warn{border-color:#fbbf2466;background:linear-gradient(90deg,#fbbf241a,var(--panel))}
+  .summary.bad{border-color:#f8717177;background:linear-gradient(90deg,#f871711f,var(--panel))}
+  .summary .meta{margin-left:auto;color:var(--muted);font-size:.82rem;text-align:right}
+
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px}
+  .card h3{font-size:.95rem;font-weight:600;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .kpis{grid-column:span 12;display:grid;grid-template-columns:repeat(7,1fr);gap:14px}
+  @media (max-width:1250px){.kpis{grid-template-columns:repeat(4,1fr)}}
+  @media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{position:relative;overflow:hidden}
+  .kpi .top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+  .kpi .lbl{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.82rem;line-height:1.3}
+  .kpi .lbl span.i{font-size:1.1rem}
+  .kpi .val{font-family:var(--mono);font-size:1.75rem;font-weight:700;margin:8px 0 2px;transition:color .3s}
+  .kpi .val small{font-size:.85rem;color:var(--muted);font-weight:500;margin-left:4px}
+  .kpi .rng{font-size:.75rem;color:var(--muted)}
+  .chip{font-size:.72rem;padding:3px 9px;border-radius:999px;font-weight:600}
+  .chip.ok{background:#34d39922;color:var(--ok)} .chip.warn{background:#fbbf2422;color:var(--warn)} .chip.bad{background:#f8717122;color:var(--bad)}
+  .chip.na{background:#8aa6bb22;color:var(--muted)}
+  .kpi .bar{height:6px;border-radius:6px;background:#1c3a52;margin-top:10px;overflow:hidden}
+  .kpi .bar i{display:block;height:100%;width:0;border-radius:6px;background:var(--accent);transition:width .6s ease,background .3s}
+  .kpi .trend{flex-shrink:0}
+  .kpi.flash{animation:flash .7s}
+  @keyframes flash{0%{box-shadow:0 0 0 1px var(--accent)}100%{box-shadow:0 0 0 1px transparent}}
+
+  .c-chart{grid-column:span 8} .c-tank{grid-column:span 4}
+  .c-chart2{grid-column:span 6} .c-advice{grid-column:span 6}
+  .c-table{grid-column:span 8} .c-log{grid-column:span 4}
+  .chartbox{position:relative;height:260px}
+
+  .tankwrap{display:flex;gap:18px;align-items:center;justify-content:center;height:260px}
+  .tank{position:relative;width:150px;height:230px;border:3px solid #2b5675;border-top:none;border-radius:0 0 26px 26px;overflow:hidden;background:#071827}
+  .water{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,#38bdf8cc,#0369a1);transition:height 1s ease}
+  .water::before{content:"";position:absolute;left:0;right:0;top:-10px;height:12px;
+     background:radial-gradient(12px 8px at 12px 12px,#38bdf8cc 98%,transparent) 0 0/24px 12px repeat-x;animation:wave 2.5s linear infinite}
+  @keyframes wave{to{background-position:24px 0}}
+  .marks{position:absolute;inset:0;pointer-events:none}
+  .marks div{position:absolute;right:0;width:14px;border-top:1px dashed #8aa6bb88;font-size:.62rem;color:var(--muted)}
+  .tankinfo .pct{font-family:var(--mono);font-size:2.4rem;font-weight:700;color:var(--accent)}
+  .tankinfo p{color:var(--muted);font-size:.85rem;margin-top:4px;line-height:1.5}
+  .tankinfo b{color:var(--text)}
+
+  .advice{display:flex;flex-direction:column;gap:10px}
+  .adv{display:flex;gap:12px;padding:12px;border-radius:12px;background:#0a1b29;border:1px solid var(--line);font-size:.9rem;line-height:1.5}
+  .adv .t{font-weight:600}
+  .adv.ok{border-left:4px solid var(--ok)} .adv.warn{border-left:4px solid var(--warn)} .adv.bad{border-left:4px solid var(--bad)}
+
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--panel)}
+  td{font-family:var(--mono)}
+  td.w{color:var(--warn)} td.b{color:var(--bad)}
+  .tbl{max-height:330px;overflow:auto}
+  .btn{background:#38bdf81f;color:var(--accent);border:1px solid #38bdf855;padding:6px 12px;border-radius:10px;font:inherit;font-size:.8rem;cursor:pointer}
+  .btn:hover{background:#38bdf833}
+  .log{max-height:330px;overflow:auto;display:flex;flex-direction:column;gap:8px;font-size:.84rem}
+  .log .e{padding:8px 10px;border-radius:10px;background:#0a1b29;border:1px solid var(--line)}
+  .log .e time{font-family:var(--mono);color:var(--muted);font-size:.75rem;display:block}
+  .log .e.warn{border-left:3px solid var(--warn)} .log .e.bad{border-left:3px solid var(--bad)} .log .e.ok{border-left:3px solid var(--ok)}
+  .empty{color:var(--muted);font-size:.85rem;padding:10px 0}
+  footer{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px 24px;color:var(--muted);font-size:.8rem}
+  footer b{font-family:var(--mono);color:var(--text);font-weight:500}
+
+  @media (max-width:1000px){ .c-chart,.c-tank,.c-chart2,.c-advice,.c-table,.c-log{grid-column:span 12} }
+  @media (max-width:520px){ .kpi .val{font-size:1.6rem} h1{font-size:1.1rem} .summary .meta{display:none} }
+</style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen p-4 md:p-8 font-sans">
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5c-.3 0-.6.1-.8.4C9.4 5.2 5.5 10.4 5.5 14a6.5 6.5 0 0 0 13 0c0-3.6-3.9-8.8-5.7-11.1-.2-.3-.5-.4-.8-.4Zm-3 12a1 1 0 0 1 1 1 2 2 0 0 0 2 2 1 1 0 0 1 0 2 4 4 0 0 1-4-4 1 1 0 0 1 1-1Z"/></svg></div>
+      <div>
+        <h1>ระบบเฝ้าระวังคุณภาพน้ำประปา</h1>
+        <div class="sub">Realtime IoT Dashboard · ฐานข้อมูล <b id="dbName">iot-142</b> · ESP32 + ESPHome + Firebase</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div class="pill"><span class="dot" id="dot"></span><span id="connText">กำลังเชื่อมต่อ…</span></div>
+      <div class="pill">อัปเดตล่าสุด <span class="clock" id="lastUpd">--:--:--</span></div>
+      <div class="pill clock" id="clock">--:--:--</div>
+    </div>
+  </header>
 
-    <div class="max-w-7xl mx-auto space-y-6">
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700">
-            <div>
-                <h1 class="text-2xl md:text-3xl font-bold text-emerald-400">🏠 IoT Smart Home - 119</h1>
-                <p class="text-slate-400 text-sm mt-1">
-                    โหนดควบคุม: <span class="text-white font-mono font-semibold" id="node-id">iot-119</span> | 
-                    สถานะระบบ: <span id="status-badge" class="px-2 py-0.5 rounded text-xs bg-amber-500/20 text-amber-300">กำลังเชื่อมต่อ...</span>
-                </p>
-            </div>
-            <div class="mt-4 md:mt-0 text-right">
-                <p class="text-xs text-slate-400">เวลาอัปเดตล่าสุด</p>
-                <p id="last-updated" class="text-lg font-mono font-bold text-slate-200">--:--:--</p>
-            </div>
-        </div>
+  <div class="demo" id="demoBar">⚠️ โหมดสาธิต: ยังไม่ได้ใส่ <b>databaseURL</b> ของ Firebase ในไฟล์ index.html ข้อมูลที่เห็นเป็นค่าจำลองบนเบราว์เซอร์</div>
 
-        <!-- 6 Metrics Display Cards -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg">
-                <span class="text-xs text-slate-400 font-medium">🌡️ อุณหภูมิห้อง</span>
-                <div class="text-2xl font-bold text-rose-400 mt-2"><span id="val-temp">--</span> <span class="text-xs font-normal text-slate-400">°C</span></div>
-            </div>
-            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg">
-                <span class="text-xs text-slate-400 font-medium">💧 ความชื้นห้อง</span>
-                <div class="text-2xl font-bold text-sky-400 mt-2"><span id="val-humi">--</span> <span class="text-xs font-normal text-slate-400">%</span></div>
-            </div>
-            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg">
-                <span class="text-xs text-slate-400 font-medium">💡 ความสว่างในห้อง</span>
-                <div class="text-2xl font-bold text-amber-400 mt-2"><span id="val-light">--</span> <span class="text-xs font-normal text-slate-400">lx</span></div>
-            </div>
-            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg">
-                <span class="text-xs text-slate-400 font-medium">⏲️ ความกดอากาศ</span>
-                <div class="text-2xl font-bold text-indigo-400 mt-2"><span id="val-pressure">--</span> <span class="text-xs font-normal text-slate-400">hPa</span></div>
-            </div>
-            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg">
-                <span class="text-xs text-slate-400 font-medium">🔋 แบตเตอรี่สำรอง</span>
-                <div class="text-2xl font-bold text-emerald-400 mt-2"><span id="val-battery">--</span> <span class="text-xs font-normal text-slate-400">V</span></div>
-            </div>
-            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg">
-                <span class="text-xs text-slate-400 font-medium">⏱️ Timestamp</span>
-                <div class="text-xs font-mono font-bold text-slate-300 mt-3 truncate" id="val-timestamp">--</div>
-            </div>
-        </div>
+  <div class="summary" id="summary">
+    <div class="icon" id="sumIcon">⏳</div>
+    <div><div class="big" id="sumText">รอข้อมูลจากอุปกรณ์…</div><div class="sub" id="sumSub">ESP32 ส่งข้อมูลขึ้น Firebase ทุก 15 วินาที</div></div>
+    <div class="meta">อุปกรณ์ <b id="devName">-</b><br>ลำดับข้อมูล #<b id="seqNo">-</b></div>
+  </div>
 
-        <!-- Charts Section -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
-                <h2 class="text-base font-semibold text-slate-200 mb-4">📈 แนวโน้มอุณหภูมิและความชื้นห้อง (History)</h2>
-                <div class="relative h-64 w-full">
-                    <canvas id="tempHumiChart"></canvas>
-                </div>
-            </div>
-            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
-                <h2 class="text-base font-semibold text-slate-200 mb-4">📊 แนวโน้มความสว่างและแบตเตอรี่ (History)</h2>
-                <div class="relative h-64 w-full">
-                    <canvas id="lightBattChart"></canvas>
-                </div>
-            </div>
+  <div class="grid">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card c-chart">
+      <h3>คุณภาพน้ำ (pH · คลอรีน · ความขุ่น) <span class="chip na" id="ptsInfo">0 จุด</span></h3>
+      <div class="chartbox"><canvas id="chQuality"></canvas></div>
+    </div>
+    <div class="card c-tank">
+      <h3>ถังเก็บน้ำใส (Clear Water Tank)</h3>
+      <div class="tankwrap">
+        <div class="tank"><div class="water" id="water"></div>
+          <div class="marks"><div style="top:25%">75</div><div style="top:50%">50</div><div style="top:75%">25</div></div></div>
+        <div class="tankinfo">
+          <div class="pct" id="tankPct">--%</div>
+          <p>ปริมาณน้ำโดยประมาณ<br><b id="tankVol">-</b> ลบ.ม. (ถัง 2,000 ลบ.ม.)</p>
+          <p id="tankEta">-</p>
         </div>
+      </div>
     </div>
 
-    <script>
-        const DB_URL = "https://work9-cc427-default-rtdb.asia-southeast1.firebasedatabase.app";
-        const NODE = "iot-119";
+    <div class="card c-chart2">
+      <h3>ระบบจ่ายน้ำ (แรงดัน · อัตราการไหล)</h3>
+      <div class="chartbox"><canvas id="chHydro"></canvas></div>
+    </div>
+    <div class="card c-advice">
+      <h3>คำแนะนำสำหรับเจ้าหน้าที่ผลิตน้ำ</h3>
+      <div class="advice" id="advice"><div class="empty">รอข้อมูล…</div></div>
+      <h3 style="margin-top:16px">สถิติช่วงที่แสดง <span class="chip na" id="statSpan">-</span></h3>
+      <table><thead><tr><th>ค่า</th><th>ต่ำสุด</th><th>เฉลี่ย</th><th>สูงสุด</th><th>ผ่านเกณฑ์</th></tr></thead><tbody id="stats"></tbody></table>
+    </div>
 
-        document.getElementById("node-id").innerText = NODE;
+    <div class="card c-table">
+      <h3>ประวัติข้อมูล (history) <button class="btn" id="btnCsv">⬇ ดาวน์โหลด CSV</button></h3>
+      <div class="tbl"><table>
+        <thead><tr><th>เวลา</th><th>#</th><th>อุณหภูมิ °C</th><th>pH</th><th>ขุ่น NTU</th><th>Cl mg/L</th><th>แรงดัน bar</th><th>ไหล m³/h</th><th>ระดับ %</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="9" class="empty">รอข้อมูล…</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card c-log">
+      <h3>บันทึกเหตุการณ์แจ้งเตือน</h3>
+      <div class="log" id="log"><div class="empty">ยังไม่มีเหตุการณ์</div></div>
+    </div>
+  </div>
 
-        // กราฟอุณหภูมิและความชื้น
-        const ctx1 = document.getElementById('tempHumiChart').getContext('2d');
-        const tempHumiChart = new Chart(ctx1, {
-            type: 'line',
-            data: { 
-                labels: [], 
-                datasets: [
-                    { label: 'Room Temp (°C)', borderColor: '#fb7185', backgroundColor: 'rgba(251,113,133,0.1)', data: [], fill: true, tension: 0.3 },
-                    { label: 'Room Humi (%)', borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)', data: [], fill: true, tension: 0.3 }
-                ]
-            },
-            options: { 
-                responsive: true, 
-                maintainAspectRatio: false,
-                scales: { 
-                    x: { ticks: { color: '#94a3b8' } }, 
-                    y: { ticks: { color: '#94a3b8' } } 
-                } 
-            }
-        });
+  <footer>
+    <span>WiFi RSSI <b id="fRssi">-</b> dBm</span>
+    <span>Uptime อุปกรณ์ <b id="fUp">-</b></span>
+    <span>จำนวนจุดข้อมูลที่แสดง <b id="fCnt">0</b></span>
+    <span>เส้นทางข้อมูล <b>/latest</b> · <b>/history</b></span>
+  </footer>
+</div>
 
-        // กราฟแสงสว่างและแบตเตอรี่
-        const ctx2 = document.getElementById('lightBattChart').getContext('2d');
-        const lightBattChart = new Chart(ctx2, {
-            type: 'line',
-            data: { 
-                labels: [], 
-                datasets: [
-                    { label: 'Room Light (lx)', borderColor: '#fbbf24', data: [], yAxisID: 'y', tension: 0.3 },
-                    { label: 'Backup Batt (V)', borderColor: '#34d399', data: [], yAxisID: 'y1', tension: 0.3 }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: { ticks: { color: '#94a3b8' } },
-                    y: { type: 'linear', position: 'left', ticks: { color: '#fbbf24' } },
-                    y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#34d399' } }
-                }
-            }
-        });
+<script type="module">
+/* =====================================================================
+   1) ตั้งค่า Firebase — คัดลอกจาก Firebase Console > Project settings
+      อย่างน้อยต้องใส่ databaseURL ให้ถูกต้อง
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "https://iot-142-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "iot-142",
+};
+const DB_NAME = "iot-142";
+const HISTORY_POINTS = 60;        // จำนวนจุดย้อนหลังที่ดึงมาแสดง
+const OFFLINE_AFTER_SEC = 45;     // ไม่มีข้อมูลใหม่เกินกี่วินาทีถือว่า offline
+const TANK_CAPACITY = 2000;       // ลบ.ม.
 
-        // ดึงค่าล่าสุด (/latest)
-        async function fetchLatest() {
-            try {
-                const res = await fetch(`${DB_URL}/${NODE}/latest.json`);
-                const data = await res.json();
-                if (data) {
-                    document.getElementById('val-temp').innerText = data.temp !== undefined ? data.temp.toFixed(1) : '--';
-                    document.getElementById('val-humi').innerText = data.humi !== undefined ? data.humi.toFixed(1) : '--';
-                    document.getElementById('val-light').innerText = data.light !== undefined ? Math.round(data.light) : '--';
-                    document.getElementById('val-pressure').innerText = data.pressure !== undefined ? data.pressure.toFixed(1) : '--';
-                    document.getElementById('val-battery').innerText = data.battery !== undefined ? data.battery.toFixed(2) : '--';
-                    document.getElementById('val-timestamp').innerText = data.timestamp ?? '--';
+/* ===================================================================== */
+const DEMO = new URLSearchParams(location.search).has("demo") || !/^https:\/\//.test(FIREBASE_CONFIG.databaseURL);
+document.getElementById("dbName").textContent = DB_NAME;
 
-                    if (data.timestamp) {
-                        const date = new Date(data.timestamp * 1000);
-                        document.getElementById('last-updated').innerText = date.toLocaleTimeString('th-TH');
-                    }
+const METRICS = [
+  {key:"ph",          label:"ค่า pH",              icon:"⚗️", unit:"",     dec:2, min:0,  max:14,  range:"เกณฑ์ 6.5 – 8.5",
+   st:v=> v<6.5||v>8.5 ? "bad" : (v<6.8||v>8.2 ? "warn":"ok")},
+  {key:"chlorine",    label:"คลอรีนคงเหลือ",   icon:"🧪", unit:"mg/L", dec:2, min:0,  max:2,   range:"เกณฑ์ 0.2 – 1.5 mg/L",
+   st:v=> v<0.2 ? "bad" : (v<0.3||v>1.5 ? "warn":"ok")},
+  {key:"turbidity",   label:"ความขุ่น",             icon:"🌫️", unit:"NTU",  dec:2, min:0,  max:6,   range:"เป้าหมาย ≤ 1 NTU, สูงสุด 5",
+   st:v=> v>5 ? "bad" : (v>1 ? "warn":"ok")},
+  {key:"temperature", label:"อุณหภูมิน้ำ",           icon:"🌡️", unit:"°C",   dec:1, min:20, max:40,  range:"ปกติ ≤ 32 °C",
+   st:v=> v>32 ? "warn":"ok"},
+  {key:"pressure",    label:"แรงดันน้ำ",         icon:"⏱️", unit:"bar",  dec:2, min:0,  max:5,   range:"ควร ≥ 1.5 bar",
+   st:v=> v<1 ? "bad" : (v<1.5 ? "warn":"ok")},
+  {key:"flow",        label:"อัตราไหล",        icon:"💧", unit:"m³/h", dec:1, min:0,  max:200, range:"ปกติ 40 – 160 m³/h",
+   st:v=> v<40||v>160 ? "warn":"ok"},
+  {key:"level",       label:"ระดับถังน้ำ",         icon:"🛢️", unit:"%",    dec:1, min:0,  max:100, range:"ควร ≥ 30 %",
+   st:v=> v<15 ? "bad" : (v<30 ? "warn":"ok")},
+];
+const STATUS_TXT = {ok:"ปกติ", warn:"เฝ้าระวัง", bad:"ผิดเกณฑ์", na:"ไม่มีข้อมูล"};
+const COLORS = {ok:"#34d399", warn:"#fbbf24", bad:"#f87171", accent:"#38bdf8"};
 
-                    document.getElementById('status-badge').className = "px-2 py-0.5 rounded text-xs bg-emerald-500/20 text-emerald-300";
-                    document.getElementById('status-badge').innerText = "ONLINE (Realtime)";
-                }
-            } catch (err) {
-                document.getElementById('status-badge').className = "px-2 py-0.5 rounded text-xs bg-rose-500/20 text-rose-300";
-                document.getElementById('status-badge').innerText = "OFFLINE Error";
-            }
-        }
+/* ---------- KPI cards ---------- */
+const kpiBox = document.getElementById("kpis");
+METRICS.forEach(m=>{
+  kpiBox.insertAdjacentHTML("beforeend", `
+    <div class="card kpi" id="k-${m.key}">
+      <div class="top"><div class="lbl"><span class="i">${m.icon}</span>${m.label}</div>
+      <span class="chip na trend" id="c-${m.key}">${STATUS_TXT.na}</span></div>
+      <div class="val"><span id="v-${m.key}">--</span><small>${m.unit}</small></div>
+      <div class="rng">${m.range} <span id="d-${m.key}"></span></div>
+      <div class="bar"><i id="b-${m.key}"></i></div>
+    </div>`);
+});
 
-        // ดึงประวัติย้อนหลัง (/history)
-        async function fetchHistory() {
-            try {
-                const res = await fetch(`${DB_URL}/${NODE}/history.json?orderBy="$key"&limitToLast=15`);
-                const data = await res.json();
-                if (data) {
-                    const times = [], temps = [], humis = [], lights = [], batts = [];
-                    Object.values(data).forEach(item => {
-                        const t = item.timestamp ? new Date(item.timestamp * 1000).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
-                        times.push(t);
-                        temps.push(item.temp);
-                        humis.push(item.humi);
-                        lights.push(item.light);
-                        batts.push(item.battery);
-                    });
+/* ---------- Charts ---------- */
+Chart.defaults.color = "#8aa6bb";
+Chart.defaults.font.family = "'IBM Plex Sans Thai',sans-serif";
+Chart.defaults.borderColor = "#1c3a52";
+const lineDs = (label,color,axis)=>({label,data:[],borderColor:color,backgroundColor:color+"22",yAxisID:axis,
+  tension:.35,pointRadius:0,pointHoverRadius:4,borderWidth:2,fill:false});
+const baseOpts = (scales)=>({responsive:true,maintainAspectRatio:false,animation:{duration:400},
+  interaction:{mode:"index",intersect:false},plugins:{legend:{labels:{boxWidth:12,usePointStyle:true}}},
+  scales:{x:{ticks:{maxTicksLimit:8}},...scales}});
+const chQ = new Chart(document.getElementById("chQuality"),{type:"line",
+  data:{labels:[],datasets:[lineDs("pH","#38bdf8","y"),lineDs("คลอรีน (mg/L)","#34d399","y1"),lineDs("ความขุ่น (NTU)","#fbbf24","y1")]},
+  options:baseOpts({y:{position:"left",min:6,max:9,title:{display:true,text:"pH"}},
+                    y1:{position:"right",min:0,grid:{drawOnChartArea:false},title:{display:true,text:"mg/L · NTU"}}})});
+const chH = new Chart(document.getElementById("chHydro"),{type:"line",
+  data:{labels:[],datasets:[{...lineDs("อัตราการไหล (m³/h)","#22d3ee","y"),fill:true},lineDs("แรงดัน (bar)","#a78bfa","y1")]},
+  options:baseOpts({y:{position:"left",min:0,title:{display:true,text:"m³/h"}},
+                    y1:{position:"right",min:0,max:5,grid:{drawOnChartArea:false},title:{display:true,text:"bar"}}})});
 
-                    tempHumiChart.data.labels = times;
-                    tempHumiChart.data.datasets[0].data = temps;
-                    tempHumiChart.data.datasets[1].data = humis;
-                    tempHumiChart.update();
+/* ---------- helpers ---------- */
+const $ = id=>document.getElementById(id);
+const fmtTime = ts=> ts ? new Date(ts).toLocaleTimeString("th-TH",{hour12:false}) : "--:--:--";
+const fmtNum = (v,d)=> (v===null||v===undefined||isNaN(v)) ? "--" : Number(v).toFixed(d);
+const fmtUp = s=>{ if(s==null) return "-"; s=+s; const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+  return (d?d+" วัน ":"")+h+" ชม. "+m+" นาที"; };
+let latest=null, history=[], lastTs=0, prevStatus={};
 
-                    lightBattChart.data.labels = times;
-                    lightBattChart.data.datasets[0].data = lights;
-                    lightBattChart.data.datasets[1].data = batts;
-                    lightBattChart.update();
-                }
-            } catch (err) {
-                console.error("Fetch history error:", err);
-            }
-        }
+setInterval(()=>{
+  $("clock").textContent = new Date().toLocaleTimeString("th-TH",{hour12:false});
+  const age = lastTs ? (Date.now()-lastTs)/1000 : Infinity;
+  const on = age < OFFLINE_AFTER_SEC;
+  $("dot").className = "dot " + (lastTs ? (on?"on":"off") : "");
+  $("connText").textContent = !lastTs ? "รอข้อมูล…" : on ? "ESP32 ออนไลน์" : `ESP32 ออฟไลน์ (${Math.round(age)} วิ.)`;
+},1000);
 
-        fetchLatest();
-        fetchHistory();
-        setInterval(() => {
-            fetchLatest();
-            fetchHistory();
-        }, 3000);
-    </script>
+/* ---------- render latest ---------- */
+function renderLatest(d){
+  if(!d) return;
+  latest = d; lastTs = d.ts || Date.now();
+  $("lastUpd").textContent = fmtTime(lastTs);
+  $("devName").textContent = d.device || "-";
+  $("seqNo").textContent = d.seq ?? "-";
+  $("fRssi").textContent = d.rssi ?? "-";
+  $("fUp").textContent = fmtUp(d.uptime);
+
+  const prev = history.length>1 ? history[history.length-2] : null;
+  const issues = [];
+  METRICS.forEach(m=>{
+    const v = d[m.key];
+    const s = (v==null||isNaN(v)) ? "na" : m.st(v);
+    $("v-"+m.key).textContent = fmtNum(v,m.dec);
+    $("v-"+m.key).style.color = s==="ok"||s==="na" ? "" : COLORS[s];
+    const chip=$("c-"+m.key); chip.className="chip trend "+s; chip.textContent=STATUS_TXT[s];
+    const pct = Math.max(0,Math.min(100,((v-m.min)/(m.max-m.min))*100));
+    const bar=$("b-"+m.key); bar.style.width=(isNaN(pct)?0:pct)+"%"; bar.style.background = s==="ok"?COLORS.accent:(COLORS[s]||COLORS.accent);
+    if(prev && prev[m.key]!=null && v!=null){
+      const diff=v-prev[m.key]; $("d-"+m.key).textContent = Math.abs(diff)<1e-9 ? "· คงที่" : (diff>0?"· ▲ ":"· ▼ ")+Math.abs(diff).toFixed(m.dec);
+    }
+    if(s==="warn"||s==="bad") issues.push({m,s,v});
+    if(prevStatus[m.key] && prevStatus[m.key]!==s && s!=="na") addLog(m,s,v,lastTs);
+    prevStatus[m.key]=s;
+    const k=$("k-"+m.key); k.classList.remove("flash"); void k.offsetWidth; k.classList.add("flash");
+  });
+
+  // summary
+  const worst = issues.some(i=>i.s==="bad") ? "bad" : issues.length ? "warn" : "ok";
+  $("summary").className = "summary "+worst;
+  $("sumIcon").textContent = {ok:"✅",warn:"⚠️",bad:"🚨"}[worst];
+  $("sumText").textContent = worst==="ok" ? "ทุกค่าอยู่ในเกณฑ์ — น้ำประปาพร้อมจ่าย"
+    : (worst==="bad"?"มีค่าผิดเกณฑ์ ":"มีค่าที่ต้องเฝ้าระวัง ") + issues.length + " รายการ: " + issues.map(i=>i.m.label).join(", ");
+  $("sumSub").textContent = "ตรวจสอบล่าสุด " + fmtTime(lastTs) + " · ESP32 ส่งข้อมูลขึ้น Firebase ทุก 15 วินาที";
+
+  renderTank(d.level, d.flow);
+  renderAdvice(d);
+}
+
+function renderTank(level, flow){
+  if(level==null) return;
+  $("water").style.height = Math.max(0,Math.min(100,level))+"%";
+  $("tankPct").textContent = fmtNum(level,1)+"%";
+  $("tankVol").textContent = Math.round(level/100*TANK_CAPACITY).toLocaleString("th-TH");
+  // อัตราเปลี่ยนแปลงจาก history 10 จุดล่าสุด
+  const h = history.filter(r=>r.level!=null && r.ts).slice(-10);
+  let txt = "แนวโน้มระดับน้ำ: คงที่";
+  if(h.length>=3){
+    const dtH = (h[h.length-1].ts - h[0].ts)/3600000;
+    const rate = dtH>0 ? (h[h.length-1].level - h[0].level)/dtH : 0; // %/ชม.
+    if(rate < -0.5){ const hrs = (level-15)/(-rate); txt = `กำลังลดลง ${Math.abs(rate).toFixed(1)}%/ชม. · ถึงระดับวิกฤต (15%) ในอีก ~${hrs>0?hrs.toFixed(1):0} ชม.`; }
+    else if(rate > 0.5){ const hrs=(100-level)/rate; txt = `กำลังเพิ่มขึ้น ${rate.toFixed(1)}%/ชม. · เต็มถังในอีก ~${hrs.toFixed(1)} ชม.`; }
+  }
+  $("tankEta").textContent = txt;
+}
+
+function renderAdvice(d){
+  const a=[];
+  if(d.chlorine<0.2) a.push(["bad","คลอรีนต่ำกว่าเกณฑ์","เพิ่มอัตราจ่ายคลอรีน (Chlorinator) ทันที และเก็บตัวอย่างน้ำปลายท่อตรวจซ้ำ"]);
+  else if(d.chlorine<0.3) a.push(["warn","คลอรีนเริ่มต่ำ","ตรวจสอบถังคลอรีนและปั๊มจ่ายสารเคมี เตรียมปรับอัตราจ่ายขึ้น"]);
+  else if(d.chlorine>1.5) a.push(["warn","คลอรีนสูงเกิน","ลดอัตราจ่ายคลอรีนเพื่อลดกลิ่นคลอรีนในน้ำถึงผู้ใช้"]);
+  if(d.turbidity>5) a.push(["bad","น้ำขุ่นเกินมาตรฐาน","หยุดจ่ายจากถังที่มีปัญหา ตรวจระบบกรอง/ล้างย้อนถังกรอง (Backwash)"]);
+  else if(d.turbidity>1) a.push(["warn","ความขุ่นสูงขึ้น","ทำ Jar Test ปรับปริมาณสารส้ม/PACl และตรวจสภาพถังตกตะกอน"]);
+  if(d.ph<6.5||d.ph>8.5) a.push(["bad","pH ผิดเกณฑ์", d.ph<6.5?"เติมปูนขาวเพื่อปรับ pH ให้สูงขึ้น":"ลดการเติมปูนขาว ตรวจสอบการปรับ pH"]);
+  if(d.pressure<1) a.push(["bad","แรงดันน้ำต่ำมาก","ตรวจสอบเครื่องสูบน้ำจ่าย (High Lift Pump) และจุดท่อแตกรั่วในเส้นท่อ"]);
+  else if(d.pressure<1.5) a.push(["warn","แรงดันน้ำเริ่มต่ำ","อาจเป็นช่วงใช้น้ำสูงสุด พิจารณาเดินเครื่องสูบน้ำจ่ายเพิ่ม"]);
+  if(d.level<15) a.push(["bad","น้ำในถังใกล้หมด","เดินเครื่องสูบน้ำดิบเพิ่ม และประกาศแจ้งผู้ใช้น้ำล่วงหน้าหากจำเป็น"]);
+  else if(d.level<30) a.push(["warn","ระดับน้ำในถังต่ำ","เพิ่มกำลังผลิต หรือลดอัตราจ่ายชั่วคราวช่วงกลางคืน"]);
+  if(d.temperature>32) a.push(["warn","อุณหภูมิน้ำสูง","คลอรีนสลายตัวเร็วขึ้นเมื่อน้ำร้อน ควรเฝ้าดูค่าคลอรีนคงเหลือใกล้ชิด"]);
+  if(!a.length) a.push(["ok","ระบบทำงานปกติ","ทุกค่าอยู่ในเกณฑ์ ดำเนินการผลิตและจ่ายน้ำตามแผนปกติ"]);
+  $("advice").innerHTML = a.map(([s,t,x])=>`<div class="adv ${s}"><div>${{ok:"✅",warn:"⚠️",bad:"🚨"}[s]}</div><div><div class="t">${t}</div>${x}</div></div>`).join("");
+}
+
+function addLog(m,s,v,ts){
+  const box=$("log"); if(box.querySelector(".empty")) box.innerHTML="";
+  const msg = s==="ok" ? `${m.label} กลับสู่ภาวะปกติ (${fmtNum(v,m.dec)} ${m.unit})` : `${m.label} ${STATUS_TXT[s]}: ${fmtNum(v,m.dec)} ${m.unit}`;
+  box.insertAdjacentHTML("afterbegin",`<div class="e ${s}"><time>${new Date(ts).toLocaleString("th-TH",{hour12:false})}</time>${msg}</div>`);
+  while(box.children.length>40) box.lastChild.remove();
+}
+
+/* ---------- render history ---------- */
+function renderHistory(rows){
+  history = rows;
+  const labels = rows.map(r=>fmtTime(r.ts));
+  chQ.data.labels = labels; chH.data.labels = labels;
+  chQ.data.datasets[0].data = rows.map(r=>r.ph);
+  chQ.data.datasets[1].data = rows.map(r=>r.chlorine);
+  chQ.data.datasets[2].data = rows.map(r=>r.turbidity);
+  chH.data.datasets[0].data = rows.map(r=>r.flow);
+  chH.data.datasets[1].data = rows.map(r=>r.pressure);
+  chQ.update(); chH.update();
+  renderStats(rows);
+  $("ptsInfo").textContent = rows.length+" จุด"; $("fCnt").textContent = rows.length;
+
+  const cls=(k,v)=>{ const m=METRICS.find(x=>x.key===k); if(!m||v==null) return ""; const s=m.st(v); return s==="bad"?"b":s==="warn"?"w":""; };
+  const td=(k,v,d)=>`<td class="${cls(k,v)}">${fmtNum(v,d)}</td>`;
+  $("tbody").innerHTML = rows.length ? rows.slice().reverse().slice(0,30).map(r=>`<tr><td>${fmtTime(r.ts)}</td><td>${r.seq??"-"}</td>
+    ${td("temperature",r.temperature,1)}${td("ph",r.ph,2)}${td("turbidity",r.turbidity,2)}${td("chlorine",r.chlorine,2)}
+    ${td("pressure",r.pressure,2)}${td("flow",r.flow,1)}${td("level",r.level,1)}</tr>`).join("")
+    : `<tr><td colspan="9" class="empty">ยังไม่มีข้อมูลใน /history</td></tr>`;
+  if(latest) renderTank(latest.level, latest.flow);
+}
+
+function renderStats(rows){
+  if(rows.length<2){ $("stats").innerHTML=""; return; }
+  const mins=Math.round((rows[rows.length-1].ts-rows[0].ts)/60000);
+  $("statSpan").textContent = "ย้อนหลัง ~"+mins+" นาที";
+  $("stats").innerHTML = METRICS.map(m=>{
+    const v=rows.map(r=>r[m.key]).filter(x=>x!=null&&!isNaN(x)); if(!v.length) return "";
+    const avg=v.reduce((a,b)=>a+b,0)/v.length, okp=Math.round(v.filter(x=>m.st(x)==="ok").length/v.length*100);
+    return `<tr><td style="font-family:inherit">${m.label}</td><td>${fmtNum(Math.min(...v),m.dec)}</td><td>${fmtNum(avg,m.dec)}</td><td>${fmtNum(Math.max(...v),m.dec)}</td><td class="${okp<80?(okp<50?"b":"w"):""}">${okp}%</td></tr>`;
+  }).join("");
+}
+
+$("btnCsv").onclick = ()=>{
+  const cols=["ts","device","seq","temperature","ph","turbidity","chlorine","pressure","flow","level","rssi","uptime"];
+  const lines=[["datetime",...cols].join(",")].concat(history.map(r=>[new Date(r.ts).toISOString(),...cols.map(c=>r[c]??"")].join(",")));
+  const blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`${DB_NAME}-history.csv`; a.click();
+};
+
+/* =====================================================================
+   2) ดึงข้อมูลจาก Firebase แบบ Realtime
+   ===================================================================== */
+if(!DEMO){
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const { getDatabase, ref, onValue, query, limitToLast, orderByKey } =
+        await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+  const app = initializeApp(FIREBASE_CONFIG);
+  const db  = getDatabase(app);
+
+  onValue(query(ref(db,"history"), orderByKey(), limitToLast(HISTORY_POINTS)), snap=>{
+    const rows=[]; snap.forEach(c=>{ rows.push(c.val()); });
+    renderHistory(rows);
+  }, err=>{ $("sumText").textContent="อ่าน /history ไม่ได้: "+err.message; });
+
+  onValue(ref(db,"latest"), snap=>{
+    const d = snap.val();
+    if(d) renderLatest(d);
+    else $("sumText").textContent = "เชื่อมต่อ Firebase แล้ว แต่ยังไม่มีข้อมูลใน /latest — ตรวจสอบว่า ESP32 ออนไลน์";
+  }, err=>{
+    $("sumText").textContent = "เชื่อมต่อ Firebase ไม่สำเร็จ: " + err.message + " (ตรวจสอบ databaseURL และ Rules)";
+    $("summary").className = "summary bad"; $("sumIcon").textContent = "❌";
+  });
+}
+
+/* =====================================================================
+   3) โหมดสาธิต (ใช้เมื่อยังไม่ตั้งค่า Firebase หรือเปิดด้วย ?demo)
+   ===================================================================== */
+if(DEMO){
+  $("demoBar").style.display="block";
+  const s={temperature:28,ph:7.3,turbidity:.6,chlorine:.7,pressure:2.5,flow:100,level:70};
+  let seq=0, up=0;
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), r=()=>Math.random()-.5;
+  const step=()=>{
+    s.temperature=clamp(s.temperature+r()*.4,25,33.5);
+    s.ph=clamp(s.ph+r()*.16+(7.3-s.ph)*.03,6.2,8.8);
+    s.turbidity=clamp(s.turbidity+r()*.25+(.6-s.turbidity)*.04,.1,6);
+    s.chlorine=clamp(s.chlorine+r()*.1+(.7-s.chlorine)*.03,.05,1.8);
+    s.pressure=clamp(s.pressure+r()*.25+(2.5-s.pressure)*.04,.6,4.2);
+    s.flow=clamp(s.flow+r()*12+(100-s.flow)*.03,30,170);
+    s.level=clamp(s.level+((100+r()*10)-s.flow)*.03,5,100);
+    seq++; up+=15;
+    const rec={device:DB_NAME,seq,rssi:-55-Math.round(Math.random()*15),uptime:up,ts:Date.now(),
+      temperature:+s.temperature.toFixed(1),ph:+s.ph.toFixed(2),turbidity:+s.turbidity.toFixed(2),chlorine:+s.chlorine.toFixed(2),
+      pressure:+s.pressure.toFixed(2),flow:+s.flow.toFixed(1),level:+s.level.toFixed(1)};
+    return rec;
+  };
+  const rows=[]; const now=Date.now();
+  for(let i=HISTORY_POINTS-1;i>=0;i--){ const x=step(); x.ts=now-i*15000; rows.push(x); }
+  renderHistory(rows); renderLatest(rows[rows.length-1]);
+  setInterval(()=>{ const x=step(); rows.push(x); if(rows.length>HISTORY_POINTS) rows.shift(); renderHistory([...rows]); renderLatest(x); },3000);
+}
+</script>
 </body>
 </html>
